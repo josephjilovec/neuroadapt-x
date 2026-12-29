@@ -1,0 +1,45 @@
+name: Verify NeuroAdapt-X
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15, macos-15-intel]
+        python: ['3.11', '3.12']
+        include:
+          - os: macos-15
+            native_arch: arm64
+          - os: macos-15-intel
+            native_arch: x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Verify native macOS architecture
+        if: runner.os == 'macOS'
+        env:
+          EXPECTED_ARCH: ${{ matrix.native_arch }}
+        run: python -c "import platform,os; assert platform.machine()==os.environ['EXPECTED_ARCH']"
+      - run: python -m pip install -e ".[test]"
+      - run: python -m pytest
+      - run: neuroadapt-x benchmark --windows 32
+      - run: python scripts/run_pipeline.py --windows 32
+      - run: python -m pip wheel --no-deps . --wheel-dir wheelhouse
+  legacy-conversion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e ".[test,legacy-eeg]"
+      - run: python -m pytest tests/test_realistic_simulator.py

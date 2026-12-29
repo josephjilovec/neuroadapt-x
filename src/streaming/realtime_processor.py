@@ -1,3 +1,4 @@
+"""Historical, incomplete mock-streaming research prototype. Not part of the supported runtime or suitable for real-device use."""
 import torch
 import torch.nn as nn
 import numpy as np

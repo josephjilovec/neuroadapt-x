@@ -51,10 +51,11 @@ def fetch_and_load_raw_data(
         A dictionary mapping subject ID to a nested dictionary of session names
         and their corresponding MNE Raw objects.
     """
-    if not MOABB_AVAILABLE or use_realistic_simulator:
-        # Use realistic simulator to generate data
-        print("Using realistic EEG simulator (MOABB not available or simulator requested)")
+    if use_realistic_simulator:
+        print("Using SYNTHETIC EEG simulator (explicitly requested)")
         return generate_simulated_raw_data(subject_ids)
+    if not MOABB_AVAILABLE:
+        raise RuntimeError("Real data requested, but the historical optional MOABB integration is unavailable; no synthetic fallback.")
     
     if subject_ids == 'all':
         # Default to a reasonable subset or all subjects supported by MOABB/MNE

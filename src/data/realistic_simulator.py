@@ -9,17 +9,13 @@ real motor imagery data, including:
 - Realistic noise characteristics
 - Inter-subject variability
 
-Based on neurophysiological principles and validated against real MI datasets.
+Illustrative synthetic signal generator; not validated against real MI datasets.
 """
 
-import numpy as np
-import mne
-from typing import Tuple, Optional, Dict
-from scipy import signal
-import warnings
+from __future__ import annotations
 
-# Suppress MNE warnings for cleaner output
-warnings.filterwarnings('ignore', category=RuntimeWarning)
+import numpy as np
+from typing import Tuple, Optional, Dict
 
 
 class RealisticEEGSimulator:
@@ -55,8 +51,7 @@ class RealisticEEGSimulator:
         else:
             self.ch_names = ch_names[:n_channels]
         
-        if random_seed is not None:
-            np.random.seed(random_seed)
+        self.rng = np.random.default_rng(random_seed)
         
         # Neurophysiological parameters
         self.mu_freq_range = (8.0, 13.0)  # Mu rhythm (Alpha band)
@@ -87,9 +82,9 @@ class RealisticEEGSimulator:
             Mu rhythm signal (n_times,)
         """
         if frequency is None:
-            frequency = np.random.uniform(*self.mu_freq_range)
+            frequency = self.rng.uniform(*self.mu_freq_range)
         if phase is None:
-            phase = np.random.uniform(0, 2 * np.pi)
+            phase = self.rng.uniform(0, 2 * np.pi)
         
         t = np.arange(self.n_times) / self.sfreq
         mu_signal = amplitude * np.sin(2 * np.pi * frequency * t + phase)
@@ -118,9 +113,9 @@ class RealisticEEGSimulator:
             Beta rhythm signal (n_times,)
         """
         if frequency is None:
-            frequency = np.random.uniform(*self.beta_freq_range)
+            frequency = self.rng.uniform(*self.beta_freq_range)
         if phase is None:
-            phase = np.random.uniform(0, 2 * np.pi)
+            phase = self.rng.uniform(0, 2 * np.pi)
         
         t = np.arange(self.n_times) / self.sfreq
         beta_signal = amplitude * np.sin(2 * np.pi * frequency * t + phase)
@@ -203,7 +198,7 @@ class RealisticEEGSimulator:
         """
         # Pink noise (1/f noise) - more realistic than white noise
         # Pink noise has more power at lower frequencies
-        white_noise = np.random.randn(self.n_times)
+        white_noise = self.rng.standard_normal(self.n_times)
         
         # Create pink noise by filtering white noise
         # Simple approximation: apply a 1/sqrt(f) filter
@@ -222,7 +217,7 @@ class RealisticEEGSimulator:
         pink_noise = (pink_noise / np.std(pink_noise)) * noise_level
         
         # Add small amount of white noise (high frequency)
-        white_component = np.random.randn(self.n_times) * (noise_level * 0.3)
+        white_component = self.rng.standard_normal(self.n_times) * (noise_level * 0.3)
         
         return signal + pink_noise + white_component
     
@@ -245,25 +240,24 @@ class RealisticEEGSimulator:
         Returns:
             EEG epoch array of shape (n_channels, n_times) in microvolts
         """
-        # Set seed based on subject for reproducibility
-        if subject_id is not None:
-            np.random.seed(subject_id * 1000 + task_type * 100)
+        # Fixed subject variation without resetting trial randomness or leaking repeated trials.
+        subject_gain = np.random.default_rng(subject_id).uniform(0.9, 1.1, self.n_channels) if subject_id is not None else np.ones(self.n_channels)
         
         epoch = np.zeros((self.n_channels, self.n_times))
         
         for ch_idx in range(self.n_channels):
             # Base amplitude varies by channel (C3 and C4 are stronger)
             if ch_idx == 0 or ch_idx == 2:  # C3 or C4
-                base_amplitude = np.random.uniform(4.0, 7.0)
+                base_amplitude = self.rng.uniform(4.0, 7.0)
             else:  # Cz
-                base_amplitude = np.random.uniform(3.0, 5.0)
+                base_amplitude = self.rng.uniform(3.0, 5.0)
             
             # Generate Mu rhythm
-            mu_amplitude = base_amplitude * np.random.uniform(0.8, 1.2)
+            mu_amplitude = base_amplitude * self.rng.uniform(0.8, 1.2)
             mu_signal = self._generate_mu_rhythm(amplitude=mu_amplitude)
             
             # Generate Beta rhythm
-            beta_amplitude = base_amplitude * 0.6 * np.random.uniform(0.7, 1.3)
+            beta_amplitude = base_amplitude * 0.6 * self.rng.uniform(0.7, 1.3)
             beta_signal = self._generate_beta_rhythm(amplitude=beta_amplitude)
             
             # Combine rhythms
@@ -279,7 +273,7 @@ class RealisticEEGSimulator:
                 combined_signal, noise_level
             )
             
-            epoch[ch_idx, :] = combined_signal
+            epoch[ch_idx, :] = combined_signal * subject_gain[ch_idx]
         
         return epoch
     
@@ -311,35 +305,18 @@ class RealisticEEGSimulator:
         X = np.zeros((n_epochs, self.n_channels, self.n_times))
         y = np.zeros(n_epochs, dtype=int)
         
+        if n_epochs < 1 or n_classes != 2:
+            raise ValueError("The legacy generator supports positive counts and two classes")
         if balanced:
-            # Equal number of epochs per class
-            epochs_per_class = n_epochs // n_classes
-            for class_idx in range(n_classes):
-                start_idx = class_idx * epochs_per_class
-                end_idx = start_idx + epochs_per_class
-                
-                for i in range(start_idx, end_idx):
-                    subject_id = subject_ids[i % len(subject_ids)] if subject_ids else None
-                    X[i] = self.generate_epoch(
-                        task_type=class_idx,
-                        subject_id=subject_id,
-                        noise_level=noise_level,
-                        erd_strength=erd_strength
-                    )
-                    y[i] = class_idx
+            labels = np.arange(n_epochs) % n_classes
+            self.rng.shuffle(labels)
         else:
-            # Random class distribution
-            for i in range(n_epochs):
-                task_type = np.random.randint(0, n_classes)
-                subject_id = subject_ids[i % len(subject_ids)] if subject_ids else None
-                X[i] = self.generate_epoch(
-                    task_type=task_type,
-                    subject_id=subject_id,
-                    noise_level=noise_level,
-                    erd_strength=erd_strength
-                )
-                y[i] = task_type
-        
+            labels = self.rng.integers(0, n_classes, size=n_epochs)
+        for i, task_type in enumerate(labels):
+            subject_id = subject_ids[i % len(subject_ids)] if subject_ids else None
+            X[i] = self.generate_epoch(task_type=int(task_type), subject_id=subject_id,
+                                       noise_level=noise_level, erd_strength=erd_strength)
+            y[i] = task_type
         return X, y
     
     def to_mne_epochs(
@@ -359,6 +336,7 @@ class RealisticEEGSimulator:
         Returns:
             MNE Epochs object
         """
+        import mne  # optional legacy conversion dependency
         # Convert microvolts to volts (MNE standard)
         X_volts = X * 1e-6
         
