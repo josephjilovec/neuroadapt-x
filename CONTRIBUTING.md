@@ -1,15 +1,15 @@
 > Current maintained runtime: use the [README](README.md) and [research roadmap](docs/RESEARCH_ROADMAP.md). The original source prototypes are not supported for live BCI or clinical use.
 
-# Contributing to NeuroAdapt-X
+# Contributing to NeuroBio Symbiosis
 
-Thank you for your interest in contributing to NeuroAdapt-X!
+Thank you for your interest in contributing to NeuroBio Symbiosis!
 
 ## Development Setup
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/josephjilovec/neuroadapt-x.git
-cd neuroadapt-x
+git clone https://github.com/josephjilovec/neuroadapt-x.git neurobio-symbiosis
+cd neurobio-symbiosis
 ```
 
 2. Create a virtual environment:

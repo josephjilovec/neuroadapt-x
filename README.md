@@ -1,8 +1,10 @@
-# NeuroAdapt-X
+# NeuroBio Symbiosis
 
-**v0.2.0 — resilient neural-to-digital interface research sandbox**
+**v0.2.0 — open-source research into resilient human–machine and biohybrid interfaces**
 
-NeuroAdapt-X studies a central challenge for future neurotechnology: decoders trained under one set of recording conditions can fail when signals drift, electrodes change, motion introduces artifacts, or context becomes unavailable. The supported runtime is an offline, lightweight simulation and evaluation platform; its wider research vision is a consent-controlled **neuro-bio symbiosis interface** joining neural, peripheral and environmental signals with adaptive software.
+NeuroBio Symbiosis (formerly NeuroAdapt-X) studies a central challenge for future neurotechnology: decoders trained under one set of recording conditions can fail when signals drift, electrodes change, motion introduces artifacts, or context becomes unavailable. The supported runtime is an offline, lightweight simulation and evaluation platform; its wider research vision is a consent-controlled **neuro-bio symbiosis interface** joining neural, peripheral and environmental signals with adaptive software.
+
+The research vision extends beyond the brain to peripheral biosensing, adaptive AI, and future biohybrid interfaces; these directions are not implemented biomedical capabilities. The existing Python distribution and CLI (`neuroadapt-x`) and import path (`neuroadapt_x`) retain their names for compatibility.
 
 Read the [research and futures roadmap](docs/RESEARCH_ROADMAP.md) for the 2025–2026 evidence, proposed architecture, and longer-term biohybrid hypotheses.
 
@@ -11,8 +13,8 @@ Read the [research and futures roadmap](docs/RESEARCH_ROADMAP.md) for the 2025�
 Prerequisites: Python 3.11 or 3.12 and Git. Install a native Python interpreter (arm64 on Apple Silicon, x64 on Intel). The current package needs only NumPy; no GPU, network service, neural device, API key, or real biological data is required. Initial installation needs package registry access.
 
 ```sh
-git clone https://github.com/josephjilovec/neuroadapt-x.git
-cd neuroadapt-x
+git clone https://github.com/josephjilovec/neuroadapt-x.git neurobio-symbiosis
+cd neurobio-symbiosis
 python -m venv .venv
 ```
 

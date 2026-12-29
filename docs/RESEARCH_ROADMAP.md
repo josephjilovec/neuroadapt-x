@@ -1,4 +1,4 @@
-# NeuroAdapt-X: toward neuro-bio symbiosis
+# NeuroBio Symbiosis: research and futures roadmap
 
 **Research horizon prepared December 2026.** This is a foresight and engineering roadmap, not a medical treatment proposal, device design, implantation plan, or prediction with guaranteed dates. The labels below distinguish demonstrated scientific results, engineering opportunities, and speculative hypotheses.
 
@@ -6,7 +6,7 @@
 
 The most credible long-term evolution of this project is not simply a higher-accuracy brain decoder. It is a resilient, modular human–machine interface whose software can reconcile heterogeneous signals, distinguish signal quality from intent, adapt to drift, and decline to act under uncertainty. The human retains meaningful consent and control. Spaceflight is an interesting stress-test setting, not the first population or deployment target.
 
-The name **NeuroAdapt-X** can describe the software layer between a future interface's neural acquisition, peripheral biosensing, context, and explicitly authorized outputs. Build a reliable, nonmedical simulation and retrospective analysis platform first; let clinical and materials-science partners independently validate any later physical interface.
+**NeuroBio Symbiosis** is the broader research project (formerly NeuroAdapt-X). Its present software layer, still distributed as `neuroadapt-x`, explores the relationship between neural acquisition, peripheral biosensing, context, and explicitly authorized outputs. Build a reliable, nonmedical simulation and retrospective analysis platform first; let clinical and materials-science partners independently validate any later physical interface.
 
 ## Evidence and emerging technical directions (2025–2026)
 
