@@ -1,3 +1,4 @@
+"""Historical experimental PyTorch code; missing original model/training modules. Use the maintained offline decoder in neuroadapt_x."""
 import torch
 import torch.nn as nn
 import torch.nn.functional as F

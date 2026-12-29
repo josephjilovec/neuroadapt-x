@@ -132,7 +132,7 @@ class Config:
             data=DataConfig(**config_dict.get('data', {})),
             training=TrainingConfig(**config_dict.get('training', {})),
             adaptation=AdaptationConfig(**config_dict.get('adaptation', {})),
-            paths=PathConfig(**config_dict.get('paths', {}))
+            paths=PathConfig(project_root=Path(config_dict.get('paths', {}).get('project_root', Path(__file__).parent)))
         )
     
     @classmethod
@@ -159,7 +159,12 @@ class Config:
     
     def get_device(self):
         """Get PyTorch device based on configuration"""
-        import torch
+        try:
+            import torch
+        except ImportError:
+            if self.training.device not in ("auto", "cpu"):
+                raise RuntimeError("Requested accelerator needs the optional historical PyTorch environment")
+            return "cpu"
         
         if self.training.device == "auto":
             return torch.device("cuda" if torch.cuda.is_available() else "cpu")

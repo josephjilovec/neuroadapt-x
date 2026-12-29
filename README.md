@@ -1,265 +1,81 @@
-# NeuroAdapt-X: Dynamic Resilience for BCI Decoders
+# NeuroAdapt-X
 
-## Project Overview
+**v0.2.0 — resilient neural-to-digital interface research sandbox**
 
-NeuroAdapt-X is a **production-ready** system demonstrating a solution for Domain Shift in Brain-Computer Interfaces (BCIs). BCI decoders, often trained on clean, lab-collected data (the Source Domain), fail catastrophically when deployed in real-world, high-noise environments like spaceflight (the Target Domain).
+NeuroAdapt-X studies a central challenge for future neurotechnology: decoders trained under one set of recording conditions can fail when signals drift, electrodes change, motion introduces artifacts, or context becomes unavailable. The supported runtime is an offline, lightweight simulation and evaluation platform; its wider research vision is a consent-controlled **neuro-bio symbiosis interface** joining neural, peripheral and environmental signals with adaptive software.
 
-This system implements **Unsupervised Domain Adaptation (UDA)**, specifically using the **Correlation Alignment (CORAL) Loss**, to dynamically realign the decoder's feature space when environmental stress is detected. The result is a BCI system that maintains high decoding accuracy even under severe signal degradation.
+Read the [research and futures roadmap](docs/RESEARCH_ROADMAP.md) for the 2025–2026 evidence, proposed architecture, and longer-term biohybrid hypotheses.
 
-**Production-Ready with Realistic Simulation**: This repository includes a sophisticated realistic EEG signal simulator that generates physiologically accurate motor imagery data with proper spectral characteristics, ERD patterns, and realistic noise. The system is production-ready and can seamlessly transition to real EEG data when available.
+## Quick start — Windows, macOS, Linux
 
-## 🚀 Key Features
+Prerequisites: Python 3.11 or 3.12 and Git. Install a native Python interpreter (arm64 on Apple Silicon, x64 on Intel). The current package needs only NumPy; no GPU, network service, neural device, API key, or real biological data is required. Initial installation needs package registry access.
 
-- **EEGNet Baseline**: Compact and efficient EEGNet architecture for motor imagery classification
-- **Realistic Data Simulation**: Physiologically accurate EEG signal generation with:
-  - Mu (8-13 Hz) and Beta (13-30 Hz) rhythms
-  - Event-Related Desynchronization (ERD) patterns
-  - Realistic pink noise and spatial topography
-  - Inter-subject variability
-- **Simulated Stress**: Functions to mimic severe spaceflight artifacts (EMG, baseline drift)
-- **Unsupervised Adaptation**: CORAL loss implementation for domain alignment without labeled target data
-- **Adaptive Batch Normalization (AdaBN)**: Dynamic normalization for target domain adaptation
-- **Live Resilience Demo**: Real-time operation simulation showing accuracy drop and adaptation-driven recovery
-- **Configuration Management**: Centralized config system for easy customization
-- **Comprehensive Logging**: Structured logging for monitoring and debugging
-
-## 🛠️ Setup and Installation
-
-### Prerequisites
-
-- Git
-- Python 3.8+
-- Conda or Miniforge (recommended for environment management)
-
-### 1. Environment Setup
-
-**Option A: Using Conda (Recommended)**
-
-```bash
-# Create the environment using the provided file
-conda env create -f environment.yml
-
-# Activate the environment
-conda activate neuroadapt-x
+```sh
+git clone https://github.com/josephjilovec/neuroadapt-x.git
+cd neuroadapt-x
+python -m venv .venv
 ```
 
-**Option B: Using pip**
+Activate the environment on Windows PowerShell: `.venv\Scripts\Activate.ps1`; macOS/Linux: `source .venv/bin/activate`. On macOS/Linux use `python3` if `python` is unavailable. If PowerShell blocks activation, invoke `.venv\Scripts\python.exe` directly instead of changing system policy.
 
-```bash
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Install in development mode
-pip install -e .
+```sh
+python -m pip install -e .
+neuroadapt-x --version
+neuroadapt-x benchmark --seed 42 --windows 64 --output report.json
 ```
 
-### 2. Project Structure
+The output argument is optional; when specified it creates a new file and refuses to overwrite an existing report. The command also prints JSON. Alternatively, `python -m neuroadapt_x benchmark --windows 64` or `python scripts/run_pipeline.py --windows 64` runs the same maintained benchmark. Even window counts 32–512 are supported per scenario.
 
-```
-NeuroAdapt-X/
-├── src/
-│   ├── data/
-│   │   ├── realistic_simulator.py  # Advanced EEG signal simulator
-│   │   ├── load_datasets.py         # Data loading (MOABB + simulator)
-│   │   ├── preprocess.py            # Preprocessing pipeline
-│   │   └── add_stressors.py         # Stress injection
-│   ├── models/
-│   │   ├── eegnet.py                # EEGNet architecture
-│   │   ├── adaptive.py              # AdaptiveEEGNet + CORAL + AdaBN
-│   │   └── train.py                 # Training functions
-│   ├── streaming/
-│   │   ├── realtime_processor.py    # Real-time BCI processing
-│   │   ├── lsl_stream.py            # Lab Streaming Layer interface
-│   │   └── fallback_stream.py      # Mock stream for testing
-│   └── utils/
-│       ├── metrics.py               # Accuracy tracking
-│       ├── viz.py                   # Visualization tools
-│       └── logger.py                # Logging configuration
-├── notebooks/                       # Interactive notebooks
-│   ├── 01_data_exploration.ipynb
-│   ├── 02_baseline_training.ipynb
-│   ├── 03_stress_simulation.ipynb
-│   ├── 04_adaptation_demo.ipynb
-│   └── 05_live_test.ipynb
-├── scripts/
-│   └── run_pipeline.py             # Complete pipeline script
-├── tests/                           # Unit tests
-├── config.py                        # Configuration management
-├── requirements.txt                 # Python dependencies
-└── setup.py                        # Package setup
-```
+## What is implemented
 
-## 🏃 Running the Demo
+| Layer | Current capability |
+| --- | --- |
+| Synthetic inputs | Four-channel artificial EEG-like windows and optional motion/contact nuisance metadata |
+| Baseline encoder | Windowed FFT log-bandpower spectral features spanning two simulated motor-imagery bands (8–13 Hz and 13–30 Hz) |
+| Decoder | Regularized two-class linear discriminant model; generic offline score-backend interface |
+| Adaptation | CORAL-style whitening/recoloring fitted on separate **unlabeled** target calibration windows |
+| Quality gate | Explicit rejection of invalid shape, nonfinite/out-of-range values, flat channels, broadband artifacts, invalid/poor context or small decision margin |
+| Benchmark | Fixed versus aligned decoder, neural-only gate versus neural-plus-context gate, independent calibration and test trials |
+| Evidence report | Counts, coverage, accepted accuracy, wrong accepted fraction, abstention reasons and measured compute time |
 
-### Option 1: Quick Pipeline Script (Recommended)
+All labels are artificial virtual left/right class indicators. A decision of `None` means abstain, not a command to any external device. Context is simulated metadata, not inferred stress, cognitive state, health status or a clinical sensor reading. The margin is **not** a calibrated probability. No real hardware is accessed or controlled.
 
-Run the complete pipeline with a single command:
+The generator separates source train subjects (0–5), source-check subjects (6–7), and target subjects (8–10). Target calibration and test share the synthetic target subjects/domain, but use independent random streams and trials. This is a within-target adaptation demonstration, not a proof of zero-shot generalization to real people. Calibration only receives features from windows that pass quality checks; target labels are never used to fit alignment. The report records when too few calibration windows were available and alignment was not applied.
 
-```bash
-python scripts/run_pipeline.py
+### Interpreting the evaluation
+
+The benchmark covers clean, channel-gain drift, broadband artifacts, channel dropout and compound conditions. Compare:
+
+- `fixed`: baseline without adaptation or optional quality/margin gate.
+- `aligned`: fixed decoder with label-free feature alignment; no quality/margin gate.
+- `aligned_neural_gate`: alignment plus neural quality checks and decision margin.
+- `aligned_context_gate`: additionally uses optional synthetic motion and contact metadata; missing context falls back to neural checks.
+
+Invalid signal dimensions or nonfinite/out-of-range samples are always refused. Conditional accepted accuracy must be read alongside **coverage** (accepted/total), **overall correct fraction** (correct/total) and **wrong accepted fraction** (wrong accepted/total). A model abstaining on every window has no defined accepted accuracy; the JSON reports null. Compute time excludes acquisition (a simulated window spans two seconds) and is machine-dependent; it is not an implant latency measurement.
+
+No human data, biomedical validity, spaceflight suitability, safety certification or therapeutic benefit has been demonstrated. The simulation intentionally constructs domain shifts; adaptation may improve, worsen or preserve performance depending on assumptions and seed. Use multiple seeds and independent real-world evaluations before any scientific claim.
+
+## Developer checks
+
+```sh
+python -m pip install -e ".[test]"
+python -m pytest
+python -m pip wheel --no-deps . --wheel-dir wheelhouse
 ```
 
-This will:
-1. Generate realistic training data using the advanced simulator
-2. Train baseline EEGNet model
-3. Test on stressed data (demonstrating domain shift)
-4. Perform domain adaptation
-5. Evaluate adapted model performance
+The optional original MNE Epochs conversion test can be enabled via `python -m pip install -e ".[test,legacy-eeg]"`. Automated checks target Linux, Windows, Intel macOS and Apple Silicon macOS with Python 3.11/3.12, plus an optional MNE conversion job. See [CI results](https://github.com/josephjilovec/neuroadapt-x/actions).
 
-**Options:**
-```bash
-# Use custom configuration
-python scripts/run_pipeline.py --config config.json
+## Design boundaries
 
-# Skip training (load existing models)
-python scripts/run_pipeline.py --skip-training
-```
+- No patient or astronaut data collection, brain-reading claims, stimulation, drug/cell release, actuator control, hardware connection or medical decisions.
+- The code is educational and offline; it does not establish medical safety, diagnosis, clinical effectiveness or regulatory readiness.
+- Future real-data studies require authorized, appropriately governed datasets, consent, independent validation and relevant clinical/regulatory review. Keep identifiable neural data out of public repositories.
+- No online autonomous model replacement. New backends must be benchmarked independently and selected explicitly.
 
-### Option 2: Jupyter Notebooks
+## Historical prototype
 
-The entire project can also be run via notebooks for interactive exploration:
+The earlier `src/` and `config.py` prototypes are retained for research context. The original EEGNet/training/preprocessing and streaming pipeline referenced missing modules and mock interfaces; those pieces are not part of the maintained install or claimed as functioning. The legacy synthetic generator and configuration tests are preserved with fixes for repeated trial RNG resets, odd-sized datasets and path serialization. MNE conversion is optional, not a default dependency. The supported entry point is now the `neuroadapt_x/` package.
 
-```bash
-# Launch Jupyter
-jupyter lab
-```
+## License
 
-Execute the Notebooks sequentially:
-
-- **01_data_exploration.ipynb**: Generates and explores realistic EEG data
-- **02_baseline_training.ipynb**: Trains the baseline EEGNet decoder on clean data
-- **03_stress_simulation.ipynb**: Tests baseline on stressed data (shows domain shift)
-- **04_adaptation_demo.ipynb**: Offline CORAL loss adaptation demonstration
-- **05_live_test.ipynb**: Dynamic real-time adaptation simulation (main demo)
-
-## ✅ Testing
-
-Run the test suite:
-
-```bash
-# Run all tests
-pytest tests/
-
-# Run with coverage
-pytest --cov=src tests/
-
-# Run specific test file
-pytest tests/test_realistic_simulator.py
-```
-
-## 📈 Production Features
-
-### Realistic Data Generation
-
-The repository includes a sophisticated `RealisticEEGSimulator` that generates physiologically accurate EEG signals:
-
-- **Mu (8-13 Hz) and Beta (13-30 Hz) rhythms**: Characteristic motor cortex activity
-- **Event-Related Desynchronization (ERD)**: Proper spatial and temporal patterns
-  - Left hand MI: ERD in C4 (right hemisphere) and Cz
-  - Right hand MI: ERD in C3 (left hemisphere) and Cz
-- **Realistic noise**: Pink noise (1/f) + white noise components
-- **Inter-subject variability**: Multiple subject profiles for robust training
-- **Spatial topography**: Proper C3, Cz, C4 channel characteristics
-
-### Configuration Management
-
-Centralized configuration via `config.py`:
-- Model hyperparameters
-- Data generation parameters
-- Training settings
-- Adaptation parameters
-- Path management
-
-Load/save configurations:
-```python
-from config import Config, load_config
-
-# Load default config
-config = load_config()
-
-# Load from JSON
-config = load_config('my_config.json')
-
-# Save config
-config.to_json('saved_config.json')
-```
-
-### Logging and Monitoring
-
-Structured logging system:
-```python
-from src.utils.logger import get_logger
-
-logger = get_logger("my_module")
-logger.info("Training started")
-logger.error("Error occurred")
-```
-
-### Integrating Real Data
-
-To use real EEG data instead of simulation:
-
-1. **Update `src/data/load_datasets.py`**:
-   - The `fetch_and_load_raw_data()` function supports both MOABB datasets and realistic simulation
-   - For custom data, implement a loader that returns MNE Raw objects
-   - Ensure output format: `(n_epochs, n_channels, n_times)` arrays
-
-2. **Update Configuration**:
-   - Modify `config.py` or use JSON config files
-   - Set `N_CHANNELS`, `N_TIMES`, `SFREQ`, `N_CLASSES` to match your data
-
-3. **Stress Profiles**:
-   - Customize `src/data/add_stressors.py` for your specific noise profiles
-   - Or use real clean/stressed dataset pairs
-
-### Production Deployment
-
-**Online Monitoring**: The system includes confidence-based adaptation triggers. For production, consider:
-- Statistical Process Control (SPC) mechanisms
-- Drift Detection Methods (DDM)
-- CUSUM monitoring
-- Feature distribution distance metrics (MMD, CORAL distance)
-
-**Model Checkpointing**: Automatic checkpointing is implemented. Models are saved to `models/checkpoints/` with best model selection.
-
-**Real-time Processing**: The `src/streaming/realtime_processor.py` module provides:
-- LSL stream integration
-- Online adaptation
-- Sliding window processing
-- Confidence monitoring
-
-## 📚 Documentation
-
-- **API Documentation**: See docstrings in source files
-- **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md)
-- **License**: MIT License (see [LICENSE](LICENSE))
-
-## 🔬 Scientific Background
-
-This implementation is based on:
-
-1. **EEGNet**: Lawhern et al. (2018) - Compact CNN for EEG-based BCIs
-2. **CORAL**: Sun et al. (2016) - Correlation Alignment for Domain Adaptation
-3. **AdaBN**: Li et al. (2016) - Adaptive Batch Normalization for Domain Adaptation
-
-## 🤝 Contributing
-
-Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 Acknowledgments
-
-- MNE-Python for EEG processing tools
-- MOABB for dataset access
-- PyTorch for deep learning framework
-
----
-
-**By following these guidelines, you can seamlessly transition from simulation to production with real BCI data.**
+[MIT](LICENSE), consistent with the license stated in the original README and contribution guide.

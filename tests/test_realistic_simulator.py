@@ -97,7 +97,8 @@ class TestRealisticEEGSimulator:
         assert len(np.unique(y)) == 2
     
     def test_to_mne_epochs(self):
-        """Test conversion to MNE Epochs"""
+        """Test conversion to MNE Epochs when the optional dependency is installed."""
+        pytest.importorskip("mne")
         simulator = RealisticEEGSimulator(
             n_channels=3,
             sfreq=100.0,
@@ -147,3 +148,13 @@ class TestGenerateRealisticMIDataset:
         assert y.shape == (50,)
         assert len(np.unique(y)) == 2
 
+
+def test_subject_epochs_are_not_identical():
+    sim = RealisticEEGSimulator(random_seed=9)
+    assert not np.array_equal(sim.generate_epoch(0, subject_id=2), sim.generate_epoch(0, subject_id=2))
+
+
+def test_odd_balanced_count():
+    x, y = RealisticEEGSimulator(random_seed=9).generate_dataset(17)
+    assert x.shape[0] == 17 and np.all(np.std(x, axis=(1, 2)) > 0)
+    assert sorted(np.bincount(y)) == [8, 9]
