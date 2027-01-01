@@ -168,3 +168,32 @@ def test_installed_module_invocation_and_nonoverwrite(tmp_path):
     proc = subprocess.run(args, capture_output=True,text=True,cwd=tmp_path)
     assert proc.returncode == 2
     assert path.read_bytes() == before
+
+
+def test_heldout_subject_protocol_is_disjoint_and_reproducible():
+    def run():
+        report = run_benchmark(42, 32, heldout_subjects=True)
+        assert report["evaluation_protocol"] == "heldout_synthetic_subjects"
+        partitions = [set(report[k]) for k in (
+            "source_train_subjects", "source_check_subjects",
+            "target_calibration_subjects", "target_test_subjects")]
+        assert all(not a & b for i, a in enumerate(partitions) for b in partitions[i+1:])
+        assert not report["target_labels_used_for_fit"]
+        for scenario in report["scenarios"].values():
+            assert scenario["calibration_seed"] != scenario["test_seed"]
+            for mode in scenario["modes"].values():
+                assert mode["correct"] + mode["wrong"] == mode["accepted"]
+                assert mode["accepted"] + mode["abstained"] == mode["windows"]
+                mode.pop("mean_compute_ms_per_window")
+        return report
+    assert run() == run()
+
+
+def test_heldout_cli(tmp_path):
+    result = subprocess.run([sys.executable, "-m", "neuroadapt_x", "benchmark",
+                             "--windows", "32", "--heldout-subjects"],
+                            cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert report["target_calibration_subjects"] == [8, 9, 10]
+    assert report["target_test_subjects"] == [11, 12, 13]

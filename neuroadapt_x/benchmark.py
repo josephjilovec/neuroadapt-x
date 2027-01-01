@@ -24,7 +24,7 @@ def measure(decisions: list[Decision], labels: np.ndarray) -> dict:
             "abstention_reasons": dict(sorted(reasons.items()))}
 
 
-def run_benchmark(seed: int = 42, windows: int = 128) -> dict:
+def run_benchmark(seed: int = 42, windows: int = 128, *, heldout_subjects: bool = False) -> dict:
     if not 0 <= seed <= 2**32 - 100 or windows < 32 or windows > 512 or windows % 2:
         raise ValueError("seed must be in 0..4294967196; windows must be even in 32..512")
     train = generate(windows * 2, seed, "source_train", subjects=(0, 1, 2, 3, 4, 5))
@@ -32,11 +32,14 @@ def run_benchmark(seed: int = 42, windows: int = 128) -> dict:
     src = np.stack([features(f) for f in train.frames])
     model = Decoder.fit(src, train.labels)
     clean = measure([decide(f, model, min_margin=0, quality_gate=False) for f in dev.frames], dev.labels)
+    calibration_subjects = (8, 9, 10)
+    test_subjects = (11, 12, 13) if heldout_subjects else calibration_subjects
     scenarios = {}
     for i, scenario in enumerate(SCENARIOS):
-        # Target calibration and test share simulated subjects/domain but have independent trials/RNG.
-        cal = generate(windows, seed + 10 + i*2, "target_calibration", scenario, (8, 9, 10))
-        test = generate(windows, seed + 11 + i*2, "target_test", scenario, (8, 9, 10))
+        # Calibration and test always use independent trial RNG streams.
+        # The optional held-out protocol also uses disjoint synthetic subject IDs.
+        cal = generate(windows, seed + 10 + i*2, "target_calibration", scenario, calibration_subjects)
+        test = generate(windows, seed + 11 + i*2, "target_test", scenario, test_subjects)
         rows = [features(f) for f in cal.frames if inspect(f).valid]
         alignment = Alignment.fit(src, np.stack(rows)) if len(rows) >= 16 else None
         modes = {
@@ -58,9 +61,15 @@ def run_benchmark(seed: int = 42, windows: int = 128) -> dict:
             "purpose": "offline research; no medical or hardware use",
             "seed": seed, "window_count": windows, "window_seconds": 2.0,
             "source_train_subjects": list(train.subjects), "source_check_subjects": list(dev.subjects),
-            "target_subjects": [8, 9, 10], "target_labels_used_for_fit": False,
+            "target_subjects": sorted(set(calibration_subjects) | set(test_subjects)),
+            "target_calibration_subjects": list(calibration_subjects),
+            "target_test_subjects": list(test_subjects),
+            "evaluation_protocol": "heldout_synthetic_subjects" if heldout_subjects else "within_target_subjects",
+            "target_labels_used_for_fit": False,
             "source_check": clean, "scenarios": scenarios,
             "limitations": ["artificial class patterns and context, not biological or flight data",
                             "margins are not calibrated confidence probabilities",
                             "compute timing excludes two-second window acquisition",
-                            "target calibration and test use same synthetic subjects with separate trials"] }
+                            ("target calibration and test use disjoint synthetic subject IDs in the same artificial domain"
+                             if heldout_subjects else
+                             "target calibration and test use same synthetic subjects with separate trials")] }

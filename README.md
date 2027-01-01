@@ -81,3 +81,39 @@ The earlier `src/` and `config.py` prototypes are retained for research context.
 ## License
 
 [MIT](LICENSE), consistent with the license stated in the original README and contribution guide.
+
+### Optional held-out artificial subject benchmark
+
+The default benchmark intentionally uses the same synthetic target subject IDs
+for unlabeled adaptation and independent test trials. To test a different
+synthetic cohort without changing the default protocol:
+
+```sh
+neuroadapt-x benchmark --seed 42 --windows 64 --heldout-subjects
+```
+
+With this flag, source training IDs 0–5, source-check IDs 6–7, target
+calibration IDs 8–10, and target test IDs 11–13 are mutually disjoint.
+The report records both target sets, the protocol, independent trial seeds,
+and whether alignment was applied. The decoder still sees **no target labels
+when fitting**. The artificial domain effect remains shared between
+calibration and held-out target cohorts, so this is not a wholly unseen domain.
+
+Illustrative offline result at seed 42 (64 artificial windows per scenario);
+each cell is correct / wrong / abstained:
+
+| Scenario | Fixed decoder | Aligned + context gate |
+| --- | ---: | ---: |
+| Clean | 58 / 6 / 0 | 59 / 1 / 4 |
+| Shift | 32 / 32 / 0 | 60 / 0 / 4 |
+| Artifact | 54 / 10 / 0 | 42 / 0 / 22 |
+| Dropout | 45 / 19 / 0 | 40 / 2 / 22 |
+| Compound | 32 / 32 / 0 | 24 / 4 / 36 |
+
+This single seeded comparison shows the important coverage/error trade-off:
+abstention can eliminate some wrong decisions while reducing the fraction of
+all windows classified correctly. Repeat multiple seeds before interpreting
+even the simulated result. These are generated signals, not human EEG,
+clinical performance, real-person generalization, hardware results or
+biomedical evidence. Compute timings and exact floating-point values depend
+on NumPy/platform versions.
