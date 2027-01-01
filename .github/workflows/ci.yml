@@ -32,6 +32,7 @@ jobs:
       - run: python -m pip install -e ".[test]"
       - run: python -m pytest
       - run: neuroadapt-x benchmark --windows 32
+      - run: neuroadapt-x benchmark --windows 32 --heldout-subjects
       - run: python scripts/run_pipeline.py --windows 32
       - run: python -m pip wheel --no-deps . --wheel-dir wheelhouse
   legacy-conversion:

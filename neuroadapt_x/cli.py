@@ -14,10 +14,12 @@ def main(argv=None) -> int:
     demo = p.add_parser("benchmark", aliases=["demo"], help="Evaluate fixed, adapted and abstaining decoders")
     demo.add_argument("--seed", type=int, default=42)
     demo.add_argument("--windows", type=int, default=128)
+    demo.add_argument("--heldout-subjects", action="store_true",
+                      help="Test on different artificial subject IDs from target calibration")
     demo.add_argument("--output", type=Path, help="Write a new JSON report; never overwrite")
     args = parser.parse_args(argv)
     try:
-        report = run_benchmark(args.seed, args.windows)
+        report = run_benchmark(args.seed, args.windows, heldout_subjects=args.heldout_subjects)
         data = json.dumps(report, indent=2, allow_nan=False)
         if args.output:
             with args.output.open("x", encoding="utf-8") as f:
